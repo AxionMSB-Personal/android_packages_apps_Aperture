@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2022-2025 The LineageOS Project
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -57,6 +57,7 @@ import androidx.cardview.widget.CardView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
@@ -373,6 +374,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             WindowInsetsControllerCompat.BEHAVIOR_DEFAULT,
             statusBars = false,
         )
+
+        // Force dark navigation bar
+        WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightNavigationBars = false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1
             && keyguardManager.isKeyguardLocked
@@ -777,6 +782,10 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                         it.cause
                     )
 
+                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        return@collect
+                    }
+
                     val showToast = { stringId: Int ->
                         Toast.makeText(
                             this@CameraActivity,
@@ -938,6 +947,16 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
 
         launch {
             viewModel.capturedMedia.collectLatest { capturedMedia ->
+                // CameraX publishes an interruption resilient recording in the MediaStore
+                // while it's being written, no frame can be decoded from it yet. The
+                // recorded video is set once the recording gets finalized.
+                val cameraState = viewModel.cameraState.value
+                if (cameraState.isRecordingVideo ||
+                    cameraState == CameraState.PRE_RECORDING_VIDEO
+                ) {
+                    return@collectLatest
+                }
+
                 updateGalleryButton(capturedMedia.firstOrNull(), false)
             }
         }
@@ -1207,6 +1226,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                         Quality.SD -> R.drawable.ic_sd
                         Quality.HD -> R.drawable.ic_hd
                         Quality.FHD -> R.drawable.ic_full_hd
+                        Quality.QHD -> R.drawable.ic_qhd
                         Quality.UHD -> R.drawable.ic_4k
                         else -> throw Exception("Unknown video quality $videoQuality")
                     },
@@ -1218,6 +1238,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                         Quality.SD -> R.string.video_quality_sd
                         Quality.HD -> R.string.video_quality_hd
                         Quality.FHD -> R.string.video_quality_fhd
+                        Quality.QHD -> R.string.video_quality_qhd
                         Quality.UHD -> R.string.video_quality_uhd
                         else -> throw Exception("Unknown video quality $videoQuality")
                     }
@@ -1621,7 +1642,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
             val camera2Options = cameraConfiguration.camera2Options
 
             // Set Camera2 CaptureRequest options
-            camera2CameraControl.captureRequestOptions = CaptureRequestOptions.Builder()
+            camera2CameraControl.setCaptureRequestOptions(CaptureRequestOptions.Builder()
                 .setFrameRate(
                     when (cameraConfiguration) {
                         is CameraConfiguration.Video -> cameraConfiguration.videoFrameRate
@@ -1647,6 +1668,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 .setDistortionCorrectionMode(camera2Options.distortionCorrectionMode)
                 .setHotPixelMode(camera2Options.hotPixelMode)
                 .build()
+            )
         }
 
         // Restore settings that can be set on the fly
@@ -1667,7 +1689,7 @@ open class CameraActivity : AppCompatActivity(R.layout.activity_camera) {
                 }
             )
 
-            if (keyguardLocked != fromCapture) {
+            if (keyguardLocked && !fromCapture) {
                 return@runOnUiThread
             }
 

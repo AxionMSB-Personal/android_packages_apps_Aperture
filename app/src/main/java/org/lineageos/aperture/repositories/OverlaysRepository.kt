@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2024 The LineageOS Project
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -83,6 +83,7 @@ class OverlaysRepository(private val context: Context) {
                                 "sd" -> Quality.SD
                                 "hd" -> Quality.HD
                                 "fhd" -> Quality.FHD
+                                "qhd" -> Quality.QHD
                                 "uhd" -> Quality.UHD
                                 else -> null
                             }

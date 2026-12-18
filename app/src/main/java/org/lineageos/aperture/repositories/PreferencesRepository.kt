@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2025 The LineageOS Project
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -240,6 +240,7 @@ class PreferencesRepository(
             Quality.SD to "sd",
             Quality.HD to "hd",
             Quality.FHD to "fhd",
+            Quality.QHD to "qhd",
             Quality.UHD to "uhd",
         ),
     ).asPreferenceHolder()

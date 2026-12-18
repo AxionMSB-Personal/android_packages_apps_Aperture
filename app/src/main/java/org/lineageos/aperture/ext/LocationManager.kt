@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2025 The LineageOS Project
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -39,7 +39,7 @@ fun LocationManager.locationFlow(
         }
 
         val isMoreAccurate = currentLocation?.let {
-            it.accuracy < location.accuracy
+            it.accuracy >= location.accuracy
         } ?: true
 
         if (!isMoreAccurate) {
